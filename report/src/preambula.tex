@@ -29,6 +29,8 @@
 %\usepackage{glyphtounicode}
 %\pdfgentounicode=1
 \usepackage{amssymb,amsfonts,amsmath,cite,enumerate,float}
+% Ссылка с уточнением страниц: \sourcepages{key}{4--5} -> [N, стр. 4--5].
+\newcommand{\sourcepages}[2]{\cite[стр.~#2]{#1}}
 
 % Векторный шрифт
 %\IfFileExists{tempora.sty}{%

@@ -12,7 +12,7 @@ BLUE = \033[34m
 RESET = \033[0m
 
 
-.PHONY: pdf clean pdf-synctex lint-tex open-pdf generate-plantuml listings listings-init
+.PHONY: pdf clean pdf-synctex pdf-synctex-build lint-tex open-pdf generate-plantuml listings listings-init bibliography bibliography-force research-index research-check research-report test
 
 # ===== PDF REPORT BUILD CONFIGURATION =====
 PDF_BUILD_DIR := $(PDF_BUILD_DIR_NAME)
@@ -21,6 +21,11 @@ PDF_TABLES_SRC_DIR := $(PDF_SRC_DIR)/tables
 PDF_IMAGES_SRC_DIR := $(PDF_SRC_DIR)/$(PDF_IMAGES_DIR)
 PDF_SCRIPTS_DIR := scripts
 PDF_TABLES_BUILD_DIR := $(PDF_BUILD_DIR)/tables
+BIB_SCRIPT_DIR := $(PDF_SCRIPTS_DIR)/bibliography
+BIB_MANUAL := $(PDF_SRC_DIR)/bibliography/manual.tex
+BIB_OUTPUT := $(PDF_BUILD_DIR)/bibliography.tex
+RESEARCH_PAPERS := research/papers
+BIB_INCLUDE_ALL ?= 0
 
 PDF_SRC_TEX_FILES := $(wildcard $(PDF_SRC_DIR)/*.tex)
 PDF_BUILD_TEX_FILES := $(patsubst $(PDF_SRC_DIR)/%.tex,$(PDF_BUILD_DIR)/%.tex,$(PDF_SRC_TEX_FILES))
@@ -56,16 +61,25 @@ PLANTUML_PDF_FILES := $(patsubst $(PLANTUML_SOURCE_DIR)/%.plantuml,$(PDF_IMAGES_
 # Целевые файлы
 PDF_TARGET := $(PDF_BUILD_DIR)/$(PDF_MAIN_FILE).pdf
 LINT_MARKER := $(PDF_BUILD_DIR)/.linted
+BIB_ARGS := --main $(PDF_SRC_DIR)/$(PDF_MAIN_FILE).tex --manual $(BIB_MANUAL) --papers $(RESEARCH_PAPERS) --output $(BIB_OUTPUT)
+ifeq ($(BIB_INCLUDE_ALL),1)
+BIB_ARGS += --include-all
+endif
 
 # ===== PDF REPORT BUILD RULES =====
 pdf: generate-plantuml $(PDF_GENERATED_TABLES) $(PDF_TARGET)
 
-pdf-synctex: clean $(LINT_MARKER) $(PDF_GENERATED_TABLES) $(BUILD_IMAGE_FILES) listings
+pdf-synctex: clean
+	@$(MAKE) pdf-synctex-build
+
+# Separate target makes clean strictly precede generation even under make -j.
+pdf-synctex-build: $(LINT_MARKER) $(PDF_GENERATED_TABLES) $(BUILD_IMAGE_FILES) listings bibliography
 	@echo "=== Сборка PDF отчёта с synctex ==="
-	@pdflatex -synctex=1 \
+	@TEXINPUTS="$(abspath $(PDF_BUILD_DIR)):$(abspath $(PDF_SRC_DIR)):" pdflatex -synctex=1 \
 		-output-directory=$(PDF_BUILD_DIR) \
 		-interaction=batchmode \
 		-include-directory=$(PDF_SRC_DIR) \
+		-include-directory=$(PDF_BUILD_DIR) \
 		-jobname=$$(basename $(OUTPUT_TEXSTUDIO_NAME) .tex) \
 		$(PDF_SRC_DIR)/$(PDF_MAIN_FILE).tex || { \
 		LOG_FILE="$(PDF_BUILD_DIR)/$$(basename $(OUTPUT_TEXSTUDIO_NAME) .tex).log"; \
@@ -73,10 +87,11 @@ pdf-synctex: clean $(LINT_MARKER) $(PDF_GENERATED_TABLES) $(BUILD_IMAGE_FILES) l
 		tail -n 35 "$$LOG_FILE"; \
 		exit 1; \
 	}
-	@pdflatex -synctex=1 \
+	@TEXINPUTS="$(abspath $(PDF_BUILD_DIR)):$(abspath $(PDF_SRC_DIR)):" pdflatex -synctex=1 \
 		-output-directory=$(PDF_BUILD_DIR) \
 		-interaction=batchmode \
 		-include-directory=$(PDF_SRC_DIR) \
+		-include-directory=$(PDF_BUILD_DIR) \
 		-jobname=$$(basename $(OUTPUT_TEXSTUDIO_NAME) .tex) \
 		$(PDF_SRC_DIR)/$(PDF_MAIN_FILE).tex || { \
 		LOG_FILE="$(PDF_BUILD_DIR)/$$(basename $(OUTPUT_TEXSTUDIO_NAME) .tex).log"; \
@@ -86,7 +101,7 @@ pdf-synctex: clean $(LINT_MARKER) $(PDF_GENERATED_TABLES) $(BUILD_IMAGE_FILES) l
 	}
 	@echo "Готово: $(PDF_TARGET)"
 
-$(PDF_TARGET): $(LINT_MARKER) $(PDF_BUILD_TEX_FILES) $(BUILD_IMAGE_FILES) listings
+$(PDF_TARGET): $(LINT_MARKER) $(PDF_BUILD_TEX_FILES) $(BUILD_IMAGE_FILES) listings bibliography
 	@echo "=== Сборка PDF отчёта ==="
 	@cd $(PDF_BUILD_DIR) && pdflatex -interaction=batchmode -halt-on-error $(PDF_MAIN_FILE).tex || { \
 		LOG_FILE="$(PDF_MAIN_FILE).log"; \
@@ -105,6 +120,27 @@ listings-init:
 
 listings:
 	make -f scripts/listings/makefile SOURCE_DIR=../code 
+
+# Phony front-end intentionally runs every time: additions/removals below research/papers
+# are detected, while atomic content comparison preserves bibliography.tex mtime.
+bibliography: bibliography-force
+
+bibliography-force:
+	@mkdir -p $(PDF_BUILD_DIR)
+	@python3 $(BIB_SCRIPT_DIR)/merge.py $(BIB_ARGS)
+
+research-index:
+	@python3 $(PDF_SCRIPTS_DIR)/research.py --papers $(RESEARCH_PAPERS) index
+
+research-check:
+	@python3 $(PDF_SCRIPTS_DIR)/research.py --papers $(RESEARCH_PAPERS) check
+	@python3 $(BIB_SCRIPT_DIR)/merge.py $(BIB_ARGS)
+
+research-report:
+	@python3 $(PDF_SCRIPTS_DIR)/research.py --papers $(RESEARCH_PAPERS) report
+
+test:
+	@python3 -m unittest discover -s tests -v
 
 $(PDF_BUILD_DIR)/%.tex: $(PDF_SRC_DIR)/%.tex
 	@mkdir -p $(dir $@)

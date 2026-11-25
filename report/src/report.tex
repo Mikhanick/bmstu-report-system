@@ -3,24 +3,25 @@
 \begin{document}
 	\include{title}
 	%\includepdf[pages=1]{titul.pdf}
-	
-	
+
+
 	\setcounter{page}{4}
 	\include{abstract}
 	\def\contentsname{\vspace*{-5.04cm}\begin{center}СОДЕРЖАНИЕ\end{center}\vspace{-1\baselineskip}}
 	\vspace*{2cm}
 	\tableofcontents
-	
+
 	\include{intro}
 	\include{analytic_part}
 	\include{design_part}
 	\include{tech_part}
 	\include{experimental_part}
 	\include{conclusion}
-	
+
 	\def\bibname{\vspace*{-1.24cm}\begin{center}\LARGE СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ\end{center}}
 
-	\include{links}
-	
+	% Generated in build/ from bibliography/manual.tex and research metadata.
+	\input{bibliography}
+
 	\include{additions}
 \end{document}

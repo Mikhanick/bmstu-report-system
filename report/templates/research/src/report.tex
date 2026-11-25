@@ -1,0 +1,19 @@
+\include{preambula}
+
+\begin{document}
+    \include{title}
+    \setcounter{page}{4}
+    \include{abstract}
+    \def\contentsname{\vspace*{-5.04cm}\begin{center}СОДЕРЖАНИЕ\end{center}\vspace{-1\baselineskip}}
+    \vspace*{2cm}
+    \tableofcontents
+
+    \include{intro}
+    \include{analytic_part}
+    \include{experimental_part}
+    \include{conclusion}
+
+    \def\bibname{\vspace*{-1.24cm}\begin{center}\LARGE СПИСОК ИСПОЛЬЗОВАННЫХ ИСТОЧНИКОВ\end{center}}
+    \input{bibliography}
+    \include{additions}
+\end{document}

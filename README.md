@@ -18,6 +18,77 @@ pdf-synctex поддерживается только пдфлатехом от 
 
 Чтобы проинициализировать папку для отчета необходимо запустить скрипт init_script.sh из папки, куда необходимо вставить папку report, либо непосредственно из папки report. В src будут положены шаблоны для отчета, в scripts -- скрипты автоматизации. при наличии файлов в src заменены они не будут.
 
+## Типы работ и AGENTS.md
+
+При инициализации можно выбрать структуру отчёта:
+
+```bash
+./init_script.sh --type coursework  # курсовая работа
+./init_script.sh --type research    # научно-исследовательская работа
+./init_script.sh --type lab         # простая лабораторная работа
+```
+
+Без `--type` используется `coursework`, поэтому прежний способ запуска остаётся
+совместимым. Профиль применяется только при создании нового `src`: повторный запуск
+обновляет общие скрипты, но не заменяет пользовательские `.tex`-файлы.
+
+- `coursework` создаёт реферат, введение, аналитическую, конструкторскую,
+  технологическую и исследовательскую части, заключение и приложения;
+- `research` создаёт структуру НИР с аналитической и исследовательской частями без
+  обязательных глав о проектировании и реализации;
+- `lab` создаёт один `main_part.tex` с блоками «ЗАДАНИЕ» и «ХОД РАБОТЫ» без
+  реферата, содержания, введения и отдельного заключения.
+
+В корень нового отчёта копируется `AGENTS.md`. Он автоматически задаёт агенту правила
+выбора типа работы, содержание разделов, научно-технический стиль, устойчивые речевые
+конструкции и требования к LaTeX. Существующий `AGENTS.md` при повторной инициализации
+не перезаписывается.
+
+## Научные источники и библиография
+
+Новые отчёты хранят ручные `\bibitem` в `src/bibliography/manual.tex`, а структурированные научные источники — по одному в `research/papers/<key>/metadata.json`. Команда `make bibliography` объединяет их в `build/bibliography.tex` в порядке первого появления `\cite` или `\sourcepages` в документе. По умолчанию непроцитированные записи не включаются; для полного списка используйте `make bibliography BIB_INCLUDE_ALL=1`.
+
+Полезные команды:
+
+```bash
+make bibliography
+make research-index
+make research-check
+make research-report
+make test
+python3 scripts/research.py add --doi 10.xxxx/xxxx
+python3 scripts/research.py index
+python3 scripts/research.py search "тема исследования"
+python3 scripts/research.py search "тема исследования" --local-only
+python3 scripts/research.py search "тема исследования" --provider russian
+python3 scripts/research.py search "тема исследования" --provider cyberleninka
+python3 scripts/research.py search "тема исследования" --provider all --json
+python3 scripts/research.py add --doi 10.xxxx/xxxx --download-pdf
+python3 scripts/research.py add --doi 10.xxxx/xxxx --download-pdf --fulltext
+python3 scripts/research.py add --arxiv 2407.11087 --download-pdf --fulltext
+python3 scripts/research.py fetch source_key --fulltext
+python3 scripts/research.py extract source_key
+python3 scripts/research.py extract source_key --method reading
+python3 scripts/research.py extract source_key --method ghostscript
+python3 scripts/research.py extract source_key --method ocr --ocr-language eng+rus
+python3 scripts/research.py webtext source_key
+python3 scripts/research.py webtext source_key --provider cyberleninka-html
+python3 scripts/research.py webtext source_key --provider arxiv-html
+python3 scripts/research.py webtext source_key --provider europepmc-jats
+python3 scripts/research.py webtext source_key --provider pmc-bioc
+# Для медленного OA-сервера: --download-timeout 180
+```
+
+Ссылка на конкретные страницы оформляется как `\cite[стр.~4--5]{key}` или `\sourcepages{key}{4--5}` и в числовом стиле имеет вид `[N, стр. 4–5]`. Номер назначается только генератором по первому цитированию.
+
+Старые отчёты с `\include{links}` продолжают собираться без миграции. Для перехода скопируйте только содержимое `thebibliography` (строки `\bibitem` со всем многострочным текстом) из `src/links.tex` в `src/bibliography/manual.tex`, затем замените `\include{links}` на `\input{bibliography}`. Перед изменением сохраните `links.tex` или проверьте diff; генератор его не удаляет. При `make pdf-synctex` главным файлом остаётся `src/report.tex`, а `build/` добавляется в путь поиска TeX, поэтому SyncTeX продолжает ссылаться на исходники; только сгенерированная библиография ссылается на файл в `build/`.
+
+Репозиторный skill `.agents/skills/scientific-research/SKILL.md` описывает проверку публикаций и доказательств. Сеть используется только явно командами `research.py search`, `add`, `fetch` и `webtext`; сборка никогда не обращается к сети и не изменяет дату обращения. По умолчанию поиск отдаёт приоритет локальному каталогу, КиберЛенинке и русскоязычным работам OpenAlex, после чего обращается к международному OpenAlex. Режим `--provider russian` ограничивает выдачу российским маршрутом, а `--provider all` дополнительно использует Crossref, arXiv и Semantic Scholar. eLIBRARY и НЭБ оставлены для ручной проверки: у них нет подходящего открытого API для этого сценария, а часть материалов требует регистрации или подписки. Для Unpaywall передайте `--email` или задайте `UNPAYWALL_EMAIL`. Полные тексты загружаются только из явно отмеченных открытых PDF-локаций и ограничиваются по времени и размеру. Извлечение поддерживает режимы `reading`, `layout`, `raw`, постраничный Ghostscript и OCR через `pdftoppm` + Tesseract. Режим `auto` сравнивает доступные варианты; результат получает маркеры `===== PDF PAGE N =====`, а выбранный метод и оценка сохраняются в `fulltext.metadata.json` с `verified: false`.
+
+Если PDF недоступен, `research.py webtext KEY` пробует разрешённые машиночитаемые источники: открытый текст статьи КиберЛенинки, официальный HTML arXiv, OA JATS XML Europe PMC и PMC BioC JSON. Результат записывается в `webtext.txt`, а происхождение и URL — в `webtext.metadata.json`. У web-текста намеренно нет PDF-страниц (`page_mapping: null`), поэтому для точного цитирования страниц требуется PDF или визуальная проверка оригинала. Произвольные страницы издателей и закрытые материалы eLIBRARY/НЭБ не скрейпятся: CORE подключается только при наличии API key и подходящей лицензии, а HAL используется как источник ссылок/метаданных, поскольку наличие TEI-ответа не гарантирует полный текст статьи.
+
+Для каждого импортированного источника создаётся `summary.md` с кратким содержанием и ключевыми словами. `research.py index` дополняет отсутствующие резюме и собирает общий `research/catalog.md` и машиночитаемый `research/index.json`. Поиск сначала ранжирует этот локальный каталог, а затем добавляет внешние результаты. Ручной `summary.md` без маркера `<!-- auto-generated -->` не перезаписывается.
+
 # Руководство по использованию системы генерации таблиц и графиков
 
 ## Генерация таблиц
