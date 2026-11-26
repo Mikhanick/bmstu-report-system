@@ -340,6 +340,25 @@ pip install matplotlib numpy scipy
 Не стоит указывать в заголовке после @plantuml название диаграммы
 Пдф диаграммы создастся с тем же названием, что и .plantuml файл
 
+# Блок-схемы алгоритмов
+
+По запросу на блок-схему агент использует skill
+`.agents/skills/generate-yed-flowchart/SKILL.md`. Редактируемый исходник хранится в
+`report/src/images/flowcharts/<имя>.json`. Выполните из каталога `report`:
+
+```bash
+make generate-flowcharts
+```
+
+Команда создаёт GraphML и SVG в `build/images/flowcharts/`, а также готовый для
+LaTeX файл `src/images/<имя>.pdf`. В отчёте подключайте его как обычный рисунок:
+
+```latex
+\includegraphics[width=0.9\textwidth]{<имя>.pdf}
+```
+
+Для преобразования SVG в PDF требуется `inkscape`.
+
 # 📋 Листинги кода (краткая инструкция)
 
 ## Разметка кода

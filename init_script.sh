@@ -158,12 +158,15 @@ cp --update=none -vf "$src_dir/AGENTS.md" "$dest_dir/AGENTS.md" 2>/dev/null || t
 
 # Научные данные принадлежат пользователю: создаём структуру и копируем только
 # отсутствующие шаблонные файлы. PDF, заметки и metadata никогда не затираются.
-mkdir -p "$dest_dir/research/papers" "$dest_dir/.agents/skills/scientific-research"
+mkdir -p "$dest_dir/research/papers" "$dest_dir/.agents/skills/scientific-research" "$dest_dir/.agents/skills/generate-yed-flowchart"
 if [ -d "$src_dir/research" ]; then
     cp -r --update=none -vf "$src_dir/research/"* "$dest_dir/research/" 2>/dev/null || true
 fi
 if [ -f "$script_dir/.agents/skills/scientific-research/SKILL.md" ]; then
     cp --update=none -vf "$script_dir/.agents/skills/scientific-research/SKILL.md" "$dest_dir/.agents/skills/scientific-research/" 2>/dev/null || true
+fi
+if [ -d "$script_dir/.agents/skills/generate-yed-flowchart" ]; then
+    cp -r --update=none -vf "$script_dir/.agents/skills/generate-yed-flowchart/"* "$dest_dir/.agents/skills/generate-yed-flowchart/" 2>/dev/null || true
 fi
 
 echo -e "\n${GREEN}✅ Успешно завершено!${NC}"

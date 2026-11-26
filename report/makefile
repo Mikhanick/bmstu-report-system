@@ -12,7 +12,7 @@ BLUE = \033[34m
 RESET = \033[0m
 
 
-.PHONY: pdf clean pdf-synctex pdf-synctex-build lint-tex open-pdf generate-plantuml listings listings-init bibliography bibliography-force research-index research-check research-report test
+.PHONY: pdf clean pdf-synctex pdf-synctex-build lint-tex open-pdf generate-plantuml generate-flowcharts listings listings-init bibliography bibliography-force research-index research-check research-report test
 
 # ===== PDF REPORT BUILD CONFIGURATION =====
 PDF_BUILD_DIR := $(PDF_BUILD_DIR_NAME)
@@ -58,6 +58,17 @@ PLANTUML_BUILD_DIR := $(PDF_BUILD_DIR)/images/plantuml
 PLANTUML_SVG_FILES := $(patsubst $(PLANTUML_SOURCE_DIR)/%.plantuml,$(PLANTUML_BUILD_DIR)/%.svg,$(wildcard $(PLANTUML_SOURCE_DIR)/*.plantuml))
 PLANTUML_PDF_FILES := $(patsubst $(PLANTUML_SOURCE_DIR)/%.plantuml,$(PDF_IMAGES_SRC_DIR)/%.pdf,$(wildcard $(PLANTUML_SOURCE_DIR)/*.plantuml))
 
+# === Flowchart Settings ===
+FLOWCHART_SOURCE_DIR := $(PDF_IMAGES_SRC_DIR)/flowcharts
+FLOWCHART_BUILD_DIR := $(PDF_BUILD_DIR)/images/flowcharts
+FLOWCHART_SCRIPT_DIR := $(PDF_SCRIPTS_DIR)/flowchart
+FLOWCHART_JSON_FILES := $(wildcard $(FLOWCHART_SOURCE_DIR)/*.json)
+FLOWCHART_SVG_FILES := $(patsubst $(FLOWCHART_SOURCE_DIR)/%.json,$(FLOWCHART_BUILD_DIR)/%.svg,$(FLOWCHART_JSON_FILES))
+FLOWCHART_GRAPHML_FILES := $(patsubst $(FLOWCHART_SOURCE_DIR)/%.json,$(FLOWCHART_BUILD_DIR)/%.graphml,$(FLOWCHART_JSON_FILES))
+FLOWCHART_PDF_FILES := $(patsubst $(FLOWCHART_SOURCE_DIR)/%.json,$(PDF_IMAGES_SRC_DIR)/%.pdf,$(FLOWCHART_JSON_FILES))
+BUILD_IMAGE_FILES += $(patsubst $(PDF_IMAGES_SRC_DIR)/%.pdf,$(PDF_IMAGES_TARGET_DIR)/%.pdf,$(FLOWCHART_PDF_FILES))
+.SECONDARY: $(FLOWCHART_SVG_FILES) $(FLOWCHART_GRAPHML_FILES)
+
 # Целевые файлы
 PDF_TARGET := $(PDF_BUILD_DIR)/$(PDF_MAIN_FILE).pdf
 LINT_MARKER := $(PDF_BUILD_DIR)/.linted
@@ -67,7 +78,7 @@ BIB_ARGS += --include-all
 endif
 
 # ===== PDF REPORT BUILD RULES =====
-pdf: generate-plantuml $(PDF_GENERATED_TABLES) $(PDF_TARGET)
+pdf: generate-plantuml generate-flowcharts $(PDF_GENERATED_TABLES) $(PDF_TARGET)
 
 pdf-synctex: clean
 	@$(MAKE) pdf-synctex-build
@@ -165,6 +176,22 @@ $(PDF_TABLES_BUILD_DIR)/%.tex: $(PDF_TABLES_SRC_DIR)/%.csv $(PDF_SCRIPTS_DIR)/ge
 
 generate-plantuml: $(PLANTUML_PDF_FILES)
 
+generate-flowcharts: $(FLOWCHART_PDF_FILES)
+
+# JSON is the editable source. GraphML and SVG are reproducible build artifacts.
+$(FLOWCHART_BUILD_DIR)/%.svg: $(FLOWCHART_SOURCE_DIR)/%.json $(FLOWCHART_SCRIPT_DIR)/build_graphml.py $(FLOWCHART_SCRIPT_DIR)/render_preview.py | $(FLOWCHART_BUILD_DIR)
+	@echo -e "$(GREEN)Генерация flowchart JSON → GraphML/SVG: $<$(RESET)"
+	@python3 $(FLOWCHART_SCRIPT_DIR)/build_graphml.py --rebuild-layout $< $(FLOWCHART_BUILD_DIR)/$*.graphml
+	@python3 $(FLOWCHART_SCRIPT_DIR)/render_preview.py $< $@ --layout grid --strict
+
+$(PDF_IMAGES_SRC_DIR)/%.pdf: $(FLOWCHART_BUILD_DIR)/%.svg
+	@echo -e "$(BLUE)Конвертация flowchart SVG → PDF (Inkscape): $<$(RESET)"
+	@mkdir -p $(dir $@)
+	@$(INKSCAPE) --export-type=pdf --export-area-drawing $< -o $@
+
+$(FLOWCHART_BUILD_DIR):
+	@mkdir -p $@
+
 # Генерация SVG из PlantUML
 $(PLANTUML_BUILD_DIR)/%.svg: $(PLANTUML_SOURCE_DIR)/%.plantuml | $(PLANTUML_BUILD_DIR)
 	@echo -e "$(GREEN)Генерация PlantUML → SVG: $<$(RESET)"
@@ -193,7 +220,7 @@ $(PDF_IMAGES_TARGET_DIR)/%.pdf: $(PDF_IMAGES_SRC_DIR)/%.pdf | $(PDF_IMAGES_TARGE
 #	@echo -e "$(YELLOW)Скопировано: $< → $@$(RESET)"
 
 # Гарантируем, что все изображения скопированы перед сборкой PDF
-$(BUILD_IMAGE_FILES): generate-plantuml $(PDF_GENERATED_TABLES)
+$(BUILD_IMAGE_FILES): generate-plantuml generate-flowcharts $(PDF_GENERATED_TABLES)
 
 open-pdf: pdf
 	@echo -e "$(BLUE)Открытие PDF-файла...$(RESET)"

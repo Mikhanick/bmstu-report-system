@@ -48,6 +48,8 @@ class InitScriptTests(unittest.TestCase):
         )
         self.assertIn("К КУРСОВОЙ РАБОТЕ", (report / "src/title.tex").read_text(encoding="utf-8"))
         self.assertTrue((report / "AGENTS.md").is_file())
+        self.assertTrue((report / ".agents/skills/generate-yed-flowchart/SKILL.md").is_file())
+        self.assertTrue((report / "scripts/flowchart/build_graphml.py").is_file())
 
     def test_research_profile_omits_implementation_chapters(self):
         temporary, report = self.initialized_report("research")
