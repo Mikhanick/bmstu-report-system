@@ -17,7 +17,12 @@ class FlowchartIntegrationTests(unittest.TestCase):
             "diagram": {
                 "nodes": [
                     {"id": "start", "type": "terminator", "label": "Начало"},
-                    {"id": "step", "type": "process", "label": "Выполнить шаг"},
+                    {
+                        "id": "step",
+                        "type": "process",
+                        "label": "Выполнить шаг",
+                        "comment": "Пояснение к шагу",
+                    },
                     {"id": "end", "type": "terminator", "label": "Конец"},
                 ],
                 "edges": [
@@ -49,6 +54,11 @@ class FlowchartIntegrationTests(unittest.TestCase):
             self.assertEqual(rendered.returncode, 0, rendered.stdout + rendered.stderr)
             ET.parse(graphml)
             ET.parse(svg)
+            graphml_text = graphml.read_text(encoding="utf-8")
+            self.assertIn(
+                'name="com.yworks.flowchart.style.orientation" value="2"',
+                graphml_text,
+            )
             saved = json.loads(source.read_text(encoding="utf-8"))
             self.assertIn("layout", saved["diagram"])
             self.assertEqual(saved["diagram"]["layout"]["positions"]["start"]["row"], 0)

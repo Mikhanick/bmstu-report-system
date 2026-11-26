@@ -43,6 +43,7 @@ GRID_Y = 110.0
 MERGE_SIZE = 8.0
 ROUTE_CLEARANCE = 12.0
 COMMENT_WRAP_WIDTH = 42
+ANNOTATION_ORIENTATION_LEFT = "2"
 NODE_WRAP_WIDTH = 24
 TEXT_LINE_HEIGHT = 15.0
 TEXT_VERTICAL_PADDING = 20.0
@@ -2158,7 +2159,7 @@ def build_graphml(
                 {
                     "class": "java.lang.Byte",
                     "name": "com.yworks.flowchart.style.orientation",
-                    "value": "0",
+                    "value": ANNOTATION_ORIENTATION_LEFT,
                 },
             )
 
